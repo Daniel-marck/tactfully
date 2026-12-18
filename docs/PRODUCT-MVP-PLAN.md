@@ -1,16 +1,18 @@
-# Tactfully — focused MVP plan
+# Tactfully — agreement-aware MVP plan
 
 ## Product thesis
 
-Tactfully helps freelancers and independent consultants respond to difficult client messages without giving away their leverage, accepting unclear scope, or damaging the relationship.
+Tactfully helps freelancers and independent consultants compare a client’s latest request with the project terms they provide, identify what may have changed, and respond without casually absorbing extra work or weakening agreed commercial boundaries.
 
-**Primary user:** solo freelancers and independent consultants who manage client communication themselves.
+**Primary user:** solo freelancers and independent consultants who manage client communication and project expectations themselves.
 
-**Core job to be done:** "When a client sends a difficult or ambiguous message, help me understand what is happening, choose a sensible response strategy, and produce a message I can confidently edit and send."
+**Core job to be done:** “When a client asks for something that may affect scope, price, timing, revisions, or payment, show me what the request changes relative to the terms I provide, what remains uncertain, and help me respond clearly.”
 
 ## Positioning
 
-**Working positioning:** The client-conversation copilot for independent professionals.
+**Working positioning:** The agreement-aware client communication copilot for freelancers.
+
+**Differentiating workflow:** compare the incoming request against user-supplied project terms, show the evidence for each possible change, label uncertainty, and draft a proportionate response. Tactfully does not independently verify contracts or determine legal rights.
 
 Avoid positioning Tactfully as a generic AI writer, a customer-support platform, a sales CRM, or a tool that guarantees negotiation outcomes.
 
