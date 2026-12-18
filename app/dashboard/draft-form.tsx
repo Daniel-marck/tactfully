@@ -63,9 +63,9 @@ type SavedDraft = {
 
 const QUICK_START_STEPS = [
   'Paste the client message',
-  'Pick the situation and tone',
-  'Generate your draft',
-  'Copy and send',
+  'Add the agreed terms (optional)',
+  'Choose the situation and tone',
+  'Review, edit, and copy',
 ]
 
 function SealIcon() {
@@ -634,17 +634,18 @@ export function DraftForm() {
 
             <div className="mt-5">
               <label htmlFor="project-context" className="mb-2 block uppercase" style={{ fontFamily: "var(--font-plex-mono), monospace", fontSize: 10, letterSpacing: '0.14em', color: '#B8722A' }}>
-                Project context (optional)
+                Agreed terms & project context (optional)
               </label>
               <textarea
                 id="project-context"
                 value={userContext}
                 maxLength={2000}
                 onChange={(e) => setUserContext(e.target.value)}
-                placeholder="Add relevant details such as agreed scope, deadlines, payment terms, or what has already been discussed. Avoid sensitive information."
+                placeholder="What was agreed? Add scope, deliverables, price, deadline, revision limit, or payment terms. Include only details relevant to this client message."
                 className="w-full min-h-[76px] rounded-md p-3 outline-none resize-y"
                 style={{ background: 'rgba(255,255,255,0.55)', border: '1px solid rgba(36,48,59,0.15)', color: '#24303B', fontFamily: "var(--font-work-sans), sans-serif", fontSize: 13, lineHeight: 1.5 }}
               />
+              <p className="mt-1 text-[11px] leading-relaxed" style={{ color: '#6B7A8C' }}>Tactfully compares the client’s request only against the details you enter here. If terms are missing, it will say it cannot determine whether the request changes the agreement.</p>
               <p className="mt-1 text-[10px] text-right" style={{ color: '#6B7A8C' }}>{userContext.length}/2,000</p>
             </div>
 
@@ -703,7 +704,7 @@ export function DraftForm() {
               className="mt-6 w-full py-[15px] rounded-md font-semibold text-[15px] text-white transition-all active:scale-[0.99] disabled:cursor-not-allowed"
               style={{ background: loading ? '#8a8a8a' : '#B8722A', fontFamily: "var(--font-work-sans), sans-serif" }}
             >
-              {loading ? 'Analyzing message...' : user ? 'Analyze & draft replies' : 'Sign in to analyze a message'}
+              {loading ? 'Comparing terms...' : user ? 'Compare terms & draft replies' : 'Sign in to analyze a message'}
             </button>
 
             {error && (
