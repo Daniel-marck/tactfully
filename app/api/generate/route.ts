@@ -7,12 +7,21 @@ const MAX_MESSAGE_LENGTH = 8_000;
 const MAX_CONTEXT_LENGTH = 2_000;
 
 type ReplyOption = { approach: string; bestWhen: string; text: string };
+type ChangeStatus = 'no_clear_change' | 'possible_change' | 'clear_change' | 'cannot_determine';
+type AgreementChange = { term: string; agreed: string; requested: string; evidence: string; impact: string; certainty: 'explicit' | 'inferred' | 'unclear' };
+type AgreementComparison = {
+  changeStatus: ChangeStatus;
+  agreedTerms: string[];
+  changes: AgreementChange[];
+  missingInformation: string[];
+};
 type MessageAnalysis = {
   summary: string;
   situation: string;
   riskFlags: string[];
   recommendedStrategy: string;
   boundaryToProtect: string;
+  agreementComparison: AgreementComparison;
 };
 const RETRYABLE_PROVIDER_STATUSES = new Set([429, 500, 502, 503, 504]);
 
@@ -107,7 +116,14 @@ CLIENT MESSAGE:
 ${message}
 </client_message>
 
-Return a concise, evidence-based summary of what the client appears to want (do not claim certainty about hidden intent), the most relevant situation label, 0-3 concrete risk flags, one recommended response strategy, and one boundary/fact the freelancer should protect. Return exactly two genuinely different reply approaches (not synonym swaps), with an explanation of when each is useful. Replies must be concise, professional, editable, and ready to send. Never invent contract terms, prices, dates, facts, commitments, or prior agreements. Use placeholders or ask a clarifying question when essential information is missing. Do not provide legal advice or send anything on the user's behalf.`;
+Compare the client's request against ONLY the project context explicitly supplied by the user. Return a concise summary, situation label, 0-3 concrete risk flags, one recommended strategy, and one boundary/fact to protect.
+Also return agreementComparison:
+- changeStatus must be no_clear_change, possible_change, clear_change, or cannot_determine.
+- agreedTerms: list only terms explicitly stated in project context; if context is absent, return [].
+- changes: 0-5 material term comparisons. Each has term, agreed, requested, evidence, impact, certainty (explicit, inferred, unclear). Never fabricate the agreed term. If there is no clear comparison, return [].
+- missingInformation: up to 5 specific facts needed to determine whether a change occurred.
+Use clear_change only when the supplied context explicitly conflicts with the client's request; possible_change for plausible but incomplete conflicts; no_clear_change when supplied evidence shows no material change; cannot_determine when context is absent or insufficient. A lack of evidence is not proof that the request is in scope.
+Keep evidence anchored to the supplied text; distinguish explicit facts from inference. Do not infer hidden intent or legal entitlement. Return exactly two genuinely different reply approaches (not synonym swaps), with when each is useful. Replies must be concise, professional, editable. If terms are unclear, prefer a clarification-first reply. Never invent contract terms, prices, dates, facts, commitments, or prior agreements. Do not provide legal advice or send anything on the user's behalf.`;
 
     const apiKey = process.env.GEMINI_API_KEY!;
     const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -133,8 +149,22 @@ Return a concise, evidence-based summary of what the client appears to want (do 
                     summary: { type: 'STRING' }, situation: { type: 'STRING' },
                     riskFlags: { type: 'ARRAY', items: { type: 'STRING' } },
                     recommendedStrategy: { type: 'STRING' }, boundaryToProtect: { type: 'STRING' },
+                    agreementComparison: {
+                      type: 'OBJECT',
+                      properties: {
+                        changeStatus: { type: 'STRING', enum: ['no_clear_change', 'possible_change', 'clear_change', 'cannot_determine'] },
+                        agreedTerms: { type: 'ARRAY', items: { type: 'STRING' } },
+                        changes: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+                          term: { type: 'STRING' }, agreed: { type: 'STRING' }, requested: { type: 'STRING' },
+                          evidence: { type: 'STRING' }, impact: { type: 'STRING' },
+                          certainty: { type: 'STRING', enum: ['explicit', 'inferred', 'unclear'] },
+                        }, required: ['term', 'agreed', 'requested', 'evidence', 'impact', 'certainty'] } },
+                        missingInformation: { type: 'ARRAY', items: { type: 'STRING' } },
+                      },
+                      required: ['changeStatus', 'agreedTerms', 'changes', 'missingInformation'],
+                    },
                   },
-                  required: ['summary', 'situation', 'riskFlags', 'recommendedStrategy', 'boundaryToProtect'],
+                  required: ['summary', 'situation', 'riskFlags', 'recommendedStrategy', 'boundaryToProtect', 'agreementComparison'],
                 },
                 replyOptions: {
                   type: 'ARRAY', minItems: 2, maxItems: 2,
@@ -184,6 +214,11 @@ Return a concise, evidence-based summary of what the client appears to want (do 
     if (!analysis || typeof analysis.summary !== 'string' || typeof analysis.situation !== 'string' ||
         !Array.isArray(analysis.riskFlags) || !analysis.riskFlags.every((flag) => typeof flag === 'string') ||
         typeof analysis.recommendedStrategy !== 'string' || typeof analysis.boundaryToProtect !== 'string' ||
+        !isRecord(analysis.agreementComparison) ||
+        !['no_clear_change', 'possible_change', 'clear_change', 'cannot_determine'].includes(String(analysis.agreementComparison.changeStatus)) ||
+        !Array.isArray(analysis.agreementComparison.agreedTerms) ||
+        !Array.isArray(analysis.agreementComparison.changes) ||
+        !Array.isArray(analysis.agreementComparison.missingInformation) ||
         replyOptions.length !== 2) {
       return NextResponse.json({ error: 'The response was incomplete. Please try again.' }, { status: 502 });
     }
@@ -214,6 +249,17 @@ Return a concise, evidence-based summary of what the client appears to want (do 
     analysis.situation = analysis.situation.slice(0, 120);
     analysis.recommendedStrategy = analysis.recommendedStrategy.slice(0, 800);
     analysis.boundaryToProtect = analysis.boundaryToProtect.slice(0, 800);
+    const comparison = analysis.agreementComparison;
+    comparison.agreedTerms = comparison.agreedTerms.filter((v): v is string => typeof v === 'string').slice(0, 8).map(v => v.slice(0, 300));
+    comparison.missingInformation = comparison.missingInformation.filter((v): v is string => typeof v === 'string').slice(0, 5).map(v => v.slice(0, 300));
+    comparison.changes = comparison.changes.filter((v): v is AgreementChange =>
+      isRecord(v) && typeof v.term === 'string' && typeof v.agreed === 'string' &&
+      typeof v.requested === 'string' && typeof v.evidence === 'string' &&
+      typeof v.impact === 'string' && ['explicit', 'inferred', 'unclear'].includes(String(v.certainty))
+    ).slice(0, 5).map(v => ({
+      term: v.term.slice(0, 120), agreed: v.agreed.slice(0, 240), requested: v.requested.slice(0, 240),
+      evidence: v.evidence.slice(0, 400), impact: v.impact.slice(0, 300), certainty: v.certainty,
+    }));
     const replies = replyOptions.map((option) => option.text);
     return NextResponse.json({
       analysis, replyOptions, replies, reply: replies[0], draftsUsed: usage.new_count,
