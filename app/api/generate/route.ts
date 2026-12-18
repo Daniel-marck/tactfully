@@ -260,6 +260,14 @@ Keep evidence anchored to the supplied text; distinguish explicit facts from inf
       term: v.term.slice(0, 120), agreed: v.agreed.slice(0, 240), requested: v.requested.slice(0, 240),
       evidence: v.evidence.slice(0, 400), impact: v.impact.slice(0, 300), certainty: v.certainty,
     }));
+    // Without user-supplied terms, a comparison cannot be established. Enforce
+    // this server-side rather than relying solely on model compliance.
+    if (!context) {
+      comparison.changeStatus = 'cannot_determine';
+      comparison.agreedTerms = [];
+      comparison.changes = [];
+      comparison.missingInformation = ['Add the agreed scope, price, deadlines, revision limits, or payment terms relevant to this request.'];
+    }
     const replies = replyOptions.map((option) => option.text);
     return NextResponse.json({
       analysis, replyOptions, replies, reply: replies[0], draftsUsed: usage.new_count,
