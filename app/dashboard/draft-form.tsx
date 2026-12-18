@@ -33,6 +33,13 @@ const TONES = [
 const OPTIONS_SEPARATOR = '\n\n---\n\n'
 const FREE_DAILY_LIMIT = 3
 
+type AgreementComparison = {
+  changeStatus: 'no_clear_change' | 'possible_change' | 'clear_change' | 'cannot_determine'
+  agreedTerms: string[]
+  changes: { term: string; agreed: string; requested: string; evidence: string; impact: string; certainty: 'explicit' | 'inferred' | 'unclear' }[]
+  missingInformation: string[]
+}
+
 type SavedDraft = {
   id: string
   user_id: string
@@ -47,6 +54,7 @@ type SavedDraft = {
     riskFlags: string[]
     recommendedStrategy: string
     boundaryToProtect: string
+    agreementComparison?: AgreementComparison
     replyOptions?: { approach: string; bestWhen: string }[]
   } | null
   created_at: string
@@ -55,9 +63,9 @@ type SavedDraft = {
 
 const QUICK_START_STEPS = [
   'Paste the client message',
-  'Pick the situation and tone',
-  'Generate your draft',
-  'Copy and send',
+  'Add the agreed terms (optional)',
+  'Choose the situation and tone',
+  'Review, edit, and copy',
 ]
 
 function SealIcon() {
@@ -183,6 +191,7 @@ export function DraftForm() {
     riskFlags: string[]
     recommendedStrategy: string
     boundaryToProtect: string
+    agreementComparison?: AgreementComparison
     replyOptions?: { approach: string; bestWhen: string }[]
   } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -625,17 +634,18 @@ export function DraftForm() {
 
             <div className="mt-5">
               <label htmlFor="project-context" className="mb-2 block uppercase" style={{ fontFamily: "var(--font-plex-mono), monospace", fontSize: 10, letterSpacing: '0.14em', color: '#B8722A' }}>
-                Project context (optional)
+                Agreed terms & project context (optional)
               </label>
               <textarea
                 id="project-context"
                 value={userContext}
                 maxLength={2000}
                 onChange={(e) => setUserContext(e.target.value)}
-                placeholder="Add relevant details such as agreed scope, deadlines, payment terms, or what has already been discussed. Avoid sensitive information."
+                placeholder="What was agreed? Add scope, deliverables, price, deadline, revision limit, or payment terms. Include only details relevant to this client message."
                 className="w-full min-h-[76px] rounded-md p-3 outline-none resize-y"
                 style={{ background: 'rgba(255,255,255,0.55)', border: '1px solid rgba(36,48,59,0.15)', color: '#24303B', fontFamily: "var(--font-work-sans), sans-serif", fontSize: 13, lineHeight: 1.5 }}
               />
+              <p className="mt-1 text-[11px] leading-relaxed" style={{ color: '#6B7A8C' }}>Tactfully compares the client’s request only against the details you enter here. If terms are missing, it will say it cannot determine whether the request changes the agreement.</p>
               <p className="mt-1 text-[10px] text-right" style={{ color: '#6B7A8C' }}>{userContext.length}/2,000</p>
             </div>
 
@@ -694,7 +704,7 @@ export function DraftForm() {
               className="mt-6 w-full py-[15px] rounded-md font-semibold text-[15px] text-white transition-all active:scale-[0.99] disabled:cursor-not-allowed"
               style={{ background: loading ? '#8a8a8a' : '#B8722A', fontFamily: "var(--font-work-sans), sans-serif" }}
             >
-              {loading ? 'Analyzing message...' : user ? 'Analyze & draft replies' : 'Sign in to analyze a message'}
+              {loading ? 'Comparing terms...' : user ? 'Compare terms & draft replies' : 'Sign in to analyze a message'}
             </button>
 
             {error && (
@@ -739,6 +749,67 @@ export function DraftForm() {
                     <span className="rounded-full px-2.5 py-1 text-[10px] uppercase tracking-wide" style={{ background: '#1B2A3A', color: '#F5EFE1' }}>{analysis.situation}</span>
                   </div>
                   <p className="text-sm leading-relaxed">{analysis.summary}</p>
+                  {analysis.agreementComparison && (
+                    <div className="mt-4 rounded-md p-4" style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(36,48,59,0.12)' }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold uppercase tracking-wide">Agreement check</h3>
+                        <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide" style={{
+                          background: analysis.agreementComparison.changeStatus === 'clear_change' ? '#F5D9CF' : '#E8E2D6',
+                          color: '#24303B',
+                        }}>
+                          {{
+                            clear_change: 'Clear change',
+                            possible_change: 'Possible change',
+                            no_clear_change: 'No clear change',
+                            cannot_determine: 'Cannot determine',
+                          }[analysis.agreementComparison.changeStatus]}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed" style={{ color: '#59636B' }}>
+                        {analysis.agreementComparison.changeStatus === 'cannot_determine'
+                          ? 'There is not enough agreement information to compare this request. Add the relevant agreed terms before treating it as a scope or commercial change.'
+                          : analysis.agreementComparison.changeStatus === 'no_clear_change'
+                            ? 'The supplied context does not show a material change. Check that the context includes the latest agreed terms.'
+                            : analysis.agreementComparison.changeStatus === 'possible_change'
+                              ? 'The request may differ from the supplied terms, but the available evidence is incomplete.'
+                              : 'The supplied context explicitly conflicts with part of the client request. Review the evidence below before responding.'}
+                      </p>
+                      {analysis.agreementComparison.changes.length > 0 && (
+                        <div className="mt-3 space-y-3">
+                          {analysis.agreementComparison.changes.map((change, index) => (
+                            <div key={index} className="border-t pt-3" style={{ borderColor: 'rgba(36,48,59,0.12)' }}>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-sm font-semibold">{change.term}</span>
+                                <span className="text-[10px] uppercase tracking-wide" style={{ color: '#8A5A32' }}>{change.certainty}</span>
+                              </div>
+                              <div className="mt-2 grid gap-2 sm:grid-cols-2 text-xs">
+                                <div><span className="font-semibold">Context supplied</span><p className="mt-1">{change.agreed || 'Not provided'}</p></div>
+                                <div><span className="font-semibold">Client request</span><p className="mt-1">{change.requested || 'Not clear'}</p></div>
+                              </div>
+                              <p className="mt-2 text-xs"><span className="font-semibold">Evidence:</span> {change.evidence}</p>
+                              <p className="mt-1 text-xs"><span className="font-semibold">Potential impact:</span> {change.impact}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {analysis.agreementComparison.agreedTerms.length > 0 && (
+                        <div className="mt-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-wide">Terms found in your context</h4>
+                          <ul className="mt-1 list-disc pl-4 text-xs space-y-1">
+                            {analysis.agreementComparison.agreedTerms.map((term, index) => <li key={index}>{term}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {analysis.agreementComparison.missingInformation.length > 0 && (
+                        <div className="mt-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-wide">What still needs confirming</h4>
+                          <ul className="mt-1 list-disc pl-4 text-xs space-y-1">
+                            {analysis.agreementComparison.missingInformation.map((item, index) => <li key={index}>{item}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {Array.isArray(analysis.riskFlags) && analysis.riskFlags.length > 0 && (
                     <div className="mt-4">
                       <h3 className="text-xs font-bold uppercase tracking-wide">Watch for</h3>
