@@ -33,6 +33,13 @@ const TONES = [
 const OPTIONS_SEPARATOR = '\n\n---\n\n'
 const FREE_DAILY_LIMIT = 3
 
+type AgreementComparison = {
+  changeStatus: 'no_clear_change' | 'possible_change' | 'clear_change' | 'cannot_determine'
+  agreedTerms: string[]
+  changes: { term: string; agreed: string; requested: string; evidence: string; impact: string; certainty: 'explicit' | 'inferred' | 'unclear' }[]
+  missingInformation: string[]
+}
+
 type SavedDraft = {
   id: string
   user_id: string
@@ -47,6 +54,7 @@ type SavedDraft = {
     riskFlags: string[]
     recommendedStrategy: string
     boundaryToProtect: string
+    agreementComparison?: AgreementComparison
     replyOptions?: { approach: string; bestWhen: string }[]
   } | null
   created_at: string
@@ -183,6 +191,7 @@ export function DraftForm() {
     riskFlags: string[]
     recommendedStrategy: string
     boundaryToProtect: string
+    agreementComparison?: AgreementComparison
     replyOptions?: { approach: string; bestWhen: string }[]
   } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -739,6 +748,67 @@ export function DraftForm() {
                     <span className="rounded-full px-2.5 py-1 text-[10px] uppercase tracking-wide" style={{ background: '#1B2A3A', color: '#F5EFE1' }}>{analysis.situation}</span>
                   </div>
                   <p className="text-sm leading-relaxed">{analysis.summary}</p>
+                  {analysis.agreementComparison && (
+                    <div className="mt-4 rounded-md p-4" style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(36,48,59,0.12)' }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold uppercase tracking-wide">Agreement check</h3>
+                        <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide" style={{
+                          background: analysis.agreementComparison.changeStatus === 'clear_change' ? '#F5D9CF' : '#E8E2D6',
+                          color: '#24303B',
+                        }}>
+                          {{
+                            clear_change: 'Clear change',
+                            possible_change: 'Possible change',
+                            no_clear_change: 'No clear change',
+                            cannot_determine: 'Cannot determine',
+                          }[analysis.agreementComparison.changeStatus]}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed" style={{ color: '#59636B' }}>
+                        {analysis.agreementComparison.changeStatus === 'cannot_determine'
+                          ? 'There is not enough agreement information to compare this request. Add the relevant agreed terms before treating it as a scope or commercial change.'
+                          : analysis.agreementComparison.changeStatus === 'no_clear_change'
+                            ? 'The supplied context does not show a material change. Check that the context includes the latest agreed terms.'
+                            : analysis.agreementComparison.changeStatus === 'possible_change'
+                              ? 'The request may differ from the supplied terms, but the available evidence is incomplete.'
+                              : 'The supplied context explicitly conflicts with part of the client request. Review the evidence below before responding.'}
+                      </p>
+                      {analysis.agreementComparison.changes.length > 0 && (
+                        <div className="mt-3 space-y-3">
+                          {analysis.agreementComparison.changes.map((change, index) => (
+                            <div key={index} className="border-t pt-3" style={{ borderColor: 'rgba(36,48,59,0.12)' }}>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-sm font-semibold">{change.term}</span>
+                                <span className="text-[10px] uppercase tracking-wide" style={{ color: '#8A5A32' }}>{change.certainty}</span>
+                              </div>
+                              <div className="mt-2 grid gap-2 sm:grid-cols-2 text-xs">
+                                <div><span className="font-semibold">Context supplied</span><p className="mt-1">{change.agreed || 'Not provided'}</p></div>
+                                <div><span className="font-semibold">Client request</span><p className="mt-1">{change.requested || 'Not clear'}</p></div>
+                              </div>
+                              <p className="mt-2 text-xs"><span className="font-semibold">Evidence:</span> {change.evidence}</p>
+                              <p className="mt-1 text-xs"><span className="font-semibold">Potential impact:</span> {change.impact}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {analysis.agreementComparison.agreedTerms.length > 0 && (
+                        <div className="mt-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-wide">Terms found in your context</h4>
+                          <ul className="mt-1 list-disc pl-4 text-xs space-y-1">
+                            {analysis.agreementComparison.agreedTerms.map((term, index) => <li key={index}>{term}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {analysis.agreementComparison.missingInformation.length > 0 && (
+                        <div className="mt-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-wide">What still needs confirming</h4>
+                          <ul className="mt-1 list-disc pl-4 text-xs space-y-1">
+                            {analysis.agreementComparison.missingInformation.map((item, index) => <li key={index}>{item}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {Array.isArray(analysis.riskFlags) && analysis.riskFlags.length > 0 && (
                     <div className="mt-4">
                       <h3 className="text-xs font-bold uppercase tracking-wide">Watch for</h3>
