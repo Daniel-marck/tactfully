@@ -9,21 +9,12 @@ import { createClient } from "@/lib/supabase/client"
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
     <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
-      <path
-        d="M1 10s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
+      <path d="M1 10s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6Z" stroke="currentColor" strokeWidth="1.4" />
       <circle cx="10" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   ) : (
     <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
-      <path
-        d="M2.5 2.5l15 15M8.3 8.4a2.5 2.5 0 0 0 3.4 3.4M5.6 5.7C3.3 7 1 10 1 10s3 6 9 6c1.6 0 3-.4 4.2-1M15 14c1.9-1.3 3-3 3-3s-3-6-9-6c-.7 0-1.4.1-2 .3"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
+      <path d="M2.5 2.5l15 15M8.3 8.4a2.5 2.5 0 0 0 3.4 3.4M5.6 5.7C3.3 7 1 10 1 10s3 6 9 6c1.6 0 3-.4 4.2-1M15 14c1.9-1.3 3-3 3-3s-3-6-9-6c-.7 0-1.4.1-2 .3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   )
 }
@@ -41,23 +32,23 @@ export default function SignUpPage() {
     setLoading(true)
     setError(null)
 
-    const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
-    })
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      })
 
-    setLoading(false)
-
-    if (error) {
-      setError(error.message)
-      return
+      if (error) throw error
+      setSubmitted(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create your account. Please try again.")
+    } finally {
+      setLoading(false)
     }
-
-    setSubmitted(true)
   }
 
   return (
@@ -75,7 +66,7 @@ export default function SignUpPage() {
             <h1 className="text-xl font-semibold tracking-tight">Check your email</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               We sent a confirmation link to <span className="font-medium">{email}</span>.
-              Click it to activate your account, then sign in.
+              Click it to confirm your email and open your dashboard.
             </p>
             <Link href="/sign-in">
               <Button className="mt-6 h-10 w-full">Back to sign in</Button>
@@ -90,9 +81,7 @@ export default function SignUpPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="email" className="text-sm font-medium">
-                  Email
-                </label>
+                <label htmlFor="email" className="text-sm font-medium">Email</label>
                 <input
                   id="email"
                   type="email"
@@ -105,19 +94,17 @@ export default function SignUpPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Password
-                </label>
+                <label htmlFor="password" className="text-sm font-medium">Password</label>
                 <div className="relative">
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     required
-                    minLength={6}
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-10 w-full rounded-lg border border-border bg-background px-3 pr-10 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                    placeholder="At least 6 characters"
+                    placeholder="At least 8 characters"
                   />
                   <button
                     type="button"
@@ -130,7 +117,7 @@ export default function SignUpPage() {
                 </div>
               </div>
 
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
 
               <Button type="submit" disabled={loading} className="mt-2 h-10 w-full">
                 {loading ? "Creating account…" : "Create account"}
@@ -139,9 +126,7 @@ export default function SignUpPage() {
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/sign-in" className="font-medium text-primary hover:underline">
-                Sign in
-              </Link>
+              <Link href="/sign-in" className="font-medium text-primary hover:underline">Sign in</Link>
             </p>
           </>
         )}
