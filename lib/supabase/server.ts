@@ -1,15 +1,15 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr"
 import { cookies } from "next/headers"
-import { assertServerEnv } from "@/lib/config"
+import { assertServerEnv, getSupabasePublicKey } from "@/lib/config"
 
 export async function createClient() {
-  assertServerEnv(['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'], 'Supabase client')
+  assertServerEnv(['NEXT_PUBLIC_SUPABASE_URL'], 'Supabase client')
 
   const cookieStore = await cookies()
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    getSupabasePublicKey(),
     {
       cookies: {
         getAll() {

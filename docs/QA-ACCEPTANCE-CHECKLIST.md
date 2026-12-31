@@ -4,7 +4,7 @@ Use synthetic client messages and test accounts. Do not test with confidential c
 
 ## 1. Environment and database
 
-- [ ] Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `GEMINI_API_KEY` in the preview environment.
+- [ ] Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `GEMINI_API_KEY` in the preview environment.
 - [ ] Apply `20260920_create_profiles_and_drafts.sql` to a clean Supabase project.
 - [ ] Apply `20261122_harden_profiles_and_add_usage_metering.sql` after the first migration.
 - [ ] Confirm `profiles.draft_count`, `profiles.last_draft_date`, `drafts.analysis`, and `drafts.user_context` exist.
