@@ -2,7 +2,7 @@ name: Tactfully CI
 
 on:
   pull_request:
-    branches: [main, feature/tactfully-focused-mvp]
+    branches: [main, feature/tactfully-focused-mvp, feature/agreement-aware-positioning]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
       GEMINI_API_KEY: ci-placeholder-gemini-key
     steps:
       - name: Check out repository
