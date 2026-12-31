@@ -1,14 +1,14 @@
 # Tactfully
 
-Tactfully is a client-conversation copilot for freelancers and independent consultants. It helps independent professionals understand difficult client messages, spot commercial and relationship risks, choose a response strategy, and draft a reply they remain in control of.
+Tactfully is a client-conversation copilot for freelancers and independent consultants. It helps independent professionals understand difficult client messages, spot commercial and relationship risks, compare requests with user-supplied project terms, choose a response strategy, and draft a reply they remain in control of.
 
 ## MVP capabilities
 
 - Analyze a client message and summarize the likely request without pretending to know hidden intent.
+- Compare the request with project terms explicitly supplied by the user and show evidence, uncertainty, and missing information.
 - Flag practical risks such as scope creep, delayed payment, discount pressure, and unclear expectations.
 - Recommend a response strategy and identify a boundary or fact worth protecting.
 - Generate two meaningfully different reply approaches with guidance on when each is useful.
-- Add optional project context (scope, deadlines, payment terms, or prior agreements) to improve the analysis.
 - Save the original message, project context, structured analysis, and reply options in the user's private conversation history.
 - Edit saved reply drafts and delete conversations.
 - Enforce a daily free usage limit on the server with an atomic database function.
@@ -60,9 +60,11 @@ Required for the MVP:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 GEMINI_API_KEY=
 ```
+
+The application accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a fallback for existing local setups, but new deployments should use the publishable key.
 
 The PayPal order endpoints are disabled while the product uses free early access. Do not enable paid checkout until recurring billing, renewals, cancellations, webhooks, and entitlement reconciliation are implemented and tested.
 
