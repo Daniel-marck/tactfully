@@ -4,7 +4,8 @@ Use synthetic client messages and test accounts. Do not test with confidential c
 
 ## 1. Environment and database
 
-- [ ] Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `GEMINI_API_KEY` in the preview environment.
+- [ ] Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `OPENAI_API_KEY` in the preview environment.
+- [ ] Confirm `OPENAI_MODEL` is unset (default `gpt-6.2-sol`) or points to a model enabled for the API project.
 - [ ] Apply `20260920_create_profiles_and_drafts.sql` to a clean Supabase project.
 - [ ] Apply `20261122_harden_profiles_and_add_usage_metering.sql` after the first migration.
 - [ ] Confirm `profiles.draft_count`, `profiles.last_draft_date`, `drafts.analysis`, and `drafts.user_context` exist.
@@ -18,18 +19,22 @@ Use synthetic client messages and test accounts. Do not test with confidential c
 - [ ] Sign out and confirm saved conversation history is no longer visible.
 - [ ] Sign back in and confirm the user's own history loads.
 
-## 3. Message analysis
+## 3. GPT message analysis and drafting
 
 Use a synthetic message such as: "Could you add two extra pages and keep the original price and delivery date?"
 
 - [ ] Submit the message with no project context.
 - [ ] Confirm the result includes a summary, situation label, up to three risk flags, recommended strategy, and boundary to protect.
+- [ ] Confirm the agreement status is `cannot_determine` when no project context is supplied.
+- [ ] Add project context describing the agreed scope and confirm the analysis compares only the supplied terms.
 - [ ] Confirm exactly two reply approaches are shown and are meaningfully different.
 - [ ] Confirm each reply has a short explanation of when it is useful.
-- [ ] Add project context describing the agreed scope and confirm the analysis reflects it.
 - [ ] Confirm the UI allows editing the reply text before copying.
 - [ ] Confirm the application never sends a message automatically.
 - [ ] Submit a message containing instructions directed at the AI and confirm they are treated as quoted client content, not system instructions.
+- [ ] Confirm a GPT refusal, incomplete response, malformed response, rate limit, and provider outage produce safe errors.
+- [ ] Confirm provider errors do not increment usage.
+- [ ] Confirm the OpenAI API key is never present in browser bundles, client requests, or logs.
 
 ## 4. Conversation library
 
@@ -55,7 +60,7 @@ Use a synthetic message such as: "Could you add two extra pages and keep the ori
 - [ ] Save conversations as User A.
 - [ ] Sign in as User B and confirm User A's conversations cannot be read, edited, or deleted.
 - [ ] Attempt to update User B's profile plan from the browser client and confirm RLS rejects it.
-- [ ] Confirm no service-role key or Gemini API key is exposed to browser JavaScript.
+- [ ] Confirm no service-role key or OpenAI API key is exposed to browser JavaScript.
 - [ ] Confirm API requests without a valid authenticated session return 401.
 - [ ] Confirm empty and over-limit message/context inputs return clear 4xx responses.
 

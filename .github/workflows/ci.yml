@@ -2,7 +2,7 @@ name: Tactfully CI
 
 on:
   pull_request:
-    branches: [main, feature/tactfully-focused-mvp, feature/agreement-aware-positioning]
+    branches: [main, feature/tactfully-focused-mvp, feature/agreement-aware-positioning, fix/supabase-publishable-key-support]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
-      GEMINI_API_KEY: ci-placeholder-gemini-key
+      OPENAI_API_KEY: ci-placeholder-openai-key
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
