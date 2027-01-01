@@ -22,7 +22,7 @@ The first market is freelancers and independent consultants. Team inboxes, email
 - Next.js 16, React 19, TypeScript
 - Tailwind CSS
 - Supabase Auth and Postgres
-- Gemini API
+- OpenAI Responses API (GPT)
 - Vercel Analytics
 
 ## Local development
@@ -33,7 +33,7 @@ The first market is freelancers and independent consultants. Team inboxes, email
 npm install
 ```
 
-2. Copy the environment template and fill in the Supabase and Gemini values:
+2. Copy the environment template and fill in the Supabase and OpenAI values:
 
 ```bash
 cp .env.example .env.local
@@ -61,10 +61,12 @@ Required for the MVP:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-GEMINI_API_KEY=
+OPENAI_API_KEY=
 ```
 
-The application accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a fallback for existing local setups, but new deployments should use the publishable key.
+The AI model defaults to `gpt-6.2-sol`. Set `OPENAI_MODEL` only when deliberately overriding it. The application accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a fallback for existing local setups, but new deployments should use the publishable key.
+
+Keep `OPENAI_API_KEY` server-side only. Never prefix it with `NEXT_PUBLIC_`, commit it, or expose it to browser code. The generation endpoint uses the OpenAI Responses API with strict structured output and does not store response objects with the API (`store: false`).
 
 The PayPal order endpoints are disabled while the product uses free early access. Do not enable paid checkout until recurring billing, renewals, cancellations, webhooks, and entitlement reconciliation are implemented and tested.
 
@@ -82,6 +84,7 @@ npm run build
 - Profile plan changes are not available to authenticated browser clients.
 - The usage counter is incremented by a security-definer Postgres function that checks the caller's authenticated user ID and applies the free limit atomically.
 - Saved drafts and analysis are scoped to their owner by Supabase Row Level Security.
+- The OpenAI key is read only by server-side code; it is never sent to the browser.
 - AI output is a suggestion only. Tactfully does not send messages or provide legal advice.
 
 ## Delivery notes
